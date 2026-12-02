@@ -91,6 +91,8 @@ test('configures the onchain backend only when switched on and Fulcrum is wired'
   assert.equal(backend.min_amount, 20_000)
   assert.equal(backend.confirmations, 1)
   assert.equal(backend.sweep_max_age, 86_400)
+  assert.equal(backend.deposit_wallet.min_amount, 20_000)
+  assert.equal(backend.deposit_wallet.track_deposit_minimum, true)
   assert.equal(backend.deposit_wallet.confirmations, 3)
   assert.equal(
     backend.deposit_wallet.mnemonic_file,
