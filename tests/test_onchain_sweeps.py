@@ -1,7 +1,9 @@
 """Run against the patched Nutcracker runtime. Uses only in-memory wallet fixtures."""
 import asyncio
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -58,6 +60,25 @@ class SweepPolicy(unittest.IsolatedAsyncioTestCase):
                             outpoint=SimpleNamespace(txid="fixture", vout=i))
             for i in range(count)
         ]
+
+    def test_upgrading_single_record_journal_keeps_signed_sweep(self):
+        self.backend._sweep_db = self.backend._sweep_db.with_name("legacy.sqlite")
+        original = ("prior", b"signed on :10", 100)
+        with closing(sqlite3.connect(self.backend._sweep_db)) as db, db:
+            db.execute("CREATE TABLE pending (id INTEGER PRIMARY KEY CHECK(id = 1), "
+                       "txid TEXT NOT NULL, raw BLOB NOT NULL, attempted INTEGER NOT NULL)")
+            db.execute("INSERT INTO pending VALUES (1, ?, ?, ?)", original)
+        self.backend._init_sweep_db()
+        self.assertEqual(self.backend._pending_sweeps(), [original])
+
+        transaction = MagicMock()
+        transaction.txid.return_value = "next"
+        transaction.serialize.return_value = b"new signed sweep"
+        self.backend._remember_sweep(transaction, 101)
+        self.backend._init_sweep_db()
+        self.assertEqual(self.backend._pending_sweeps(), [
+            original, ("next", b"new signed sweep", 101),
+        ])
 
     async def test_cap_and_selected_value(self):
         self.assertEqual(await self.backend.maybe_sweep(1100), "sweep")

@@ -68,6 +68,7 @@ The build copies Nutshell's source from the submodule over the image's `/app/cas
 | `0006-payment-state-safety` | Payment-state safety, method-wide redemptions-only enforcement, separate deposit confirmation advertising, chain-only onchain settlement, and reusable-quote CLI amounts | Upstream includes these lifecycle, method-setting and CLI guarantees |
 | `0007-verify-lightning-settlement` | Per-invoice Lightning backing, consistent deposit availability in discovery and the landing page, and withdrawal reserves | Upstream verifies spendable receipts before issuance, advertises deposit availability consistently, and reserves phoenixd's routing maximum |
 | `0008-bound-onchain-sweeps` | Sweeps of at most 64 inputs and 5% in mining fees, retried with fewer inputs after a size or fee rejection; signed sweeps journaled before broadcast and rebroadcast until they confirm or a confirmed spend replaces them; deposit minimums applied by confirmation height | Upstream bounds sweep inputs and fees, reuses an uncertain sweep, and applies deposit minimums by confirmation height |
+| `0009-migrate-atoll-sweep-journal` | Preserves signed transactions awaiting broadcast when upgrading from the single-record Atoll journal | All supported upgrade paths already use the multi-record journal |
 
 `UPDATING.md` describes how the patches are regenerated and checked on a version bump.
 

@@ -1,0 +1,28 @@
+Subject: [PATCH] migrate the Atoll :10 signed-sweep journal on first open
+
+Retires when: supported upgrade paths no longer include the single-record journal.
+
+--- a/cashu/payment/onchain_phoenixd.py
++++ b/cashu/payment/onchain_phoenixd.py
+@@ -175,10 +175,21 @@
+ 
+     def _init_sweep_db(self) -> None:
+         with closing(sqlite3.connect(self._sweep_db)) as db, db:
++            # :10 allowed a single pending sweep. A restart must preserve its signed bytes.
++            db.execute("BEGIN IMMEDIATE")
++            legacy = any(row[1] == "id" for row in db.execute("PRAGMA table_info(pending)"))
++            if legacy:
++                db.execute("ALTER TABLE pending RENAME TO pending_v10")
+             db.execute(
+                 "CREATE TABLE IF NOT EXISTS pending (txid TEXT PRIMARY KEY NOT NULL, "
+                 "raw BLOB NOT NULL, attempted INTEGER NOT NULL)"
+             )
++            if legacy:
++                db.execute(
++                    "INSERT INTO pending (txid, raw, attempted) "
++                    "SELECT txid, raw, attempted FROM pending_v10"
++                )
++                db.execute("DROP TABLE pending_v10")
+ 
+     def _pending_sweeps(self) -> list[tuple[str, bytes, int]]:
+         with closing(sqlite3.connect(self._sweep_db)) as db:
